@@ -1900,6 +1900,7 @@ const D65 = {
   sdpReceive:    [15,7,21,13,5,0,4,8,13,4,8,2],
   outsideService:[69,57,67,68,69,57,64,57,50,72,57,65],
   donorReaction: [null,null,null,null,null,null,null,null,null,null,null,null],
+  newDonorSdp:   [null,null,null,null,null,null,null,null,null,null,null,null],
 };
 
 const D66 = {
@@ -1931,6 +1932,7 @@ const D66 = {
   sdpReceive:    [9,25,7,1,4,4,7,2,10,20,20,18],
   outsideService:[69,60,59,80,65,54,81,63,64,78,60,74],
   donorReaction: [null,2,1,null,null,null,1,1,1,1,1,1],
+  newDonorSdp:   [null,null,null,null,null,null,null,null,null,null,null,null],
 };
 
 const D67 = {
@@ -1962,6 +1964,7 @@ const D67 = {
   sdpReceive:    [12,12,11,5,6,16,24,13,8,10,null,null],
   outsideService:[65,57,77,72,62,70,77,68,88,81,68,88],
   donorReaction: [1,null,1,null,null,null,null,null,null,null,null,null],
+  newDonorSdp:   [null,null,null,null,null,null,null,null,null,null,null,null],
 };
 
 const D68 = {
@@ -1993,6 +1996,7 @@ const D68 = {
   sdpReceive:    [1,null,6,3,null,null,9,8,2,8,2,6],
   outsideService:[70,69,77,80,69,93,72,93,64,79,86,76],
   donorReaction: [null,null,null,null,null,null,1,null,null,1,null,null],
+  newDonorSdp:   [null,null,null,null,null,null,null,null,null,null,null,null],
 };
 
 const D69 = {
@@ -2024,6 +2028,7 @@ const D69 = {
   sdpReceive:    [0,1,1,2,5,null,null,null,null,null,null,null],
   outsideService:[79,92,92,72,89,null,null,null,null,null,null,null],
   donorReaction: [2,1,1,1,1,null,null,null,null,null,null,null],
+  newDonorSdp:   [2,4,7,5,6,7,10,3,5,14,10,null],
 };
 
 // =====================================================
@@ -2050,6 +2055,11 @@ function getAvailableIdx(year) {
 }
 
 const getAvailableIdxs = () => getAvailableIdx(selectedYear);
+// ช่วงเดือนที่มีข้อมูลของปีที่เลือก เช่น "ม.ค.–พ.ย." (อ่านจากข้อมูลจริง ไม่ฝังตายตัว)
+function monthsRangeStr() {
+  const a = getAvailableIdxs();
+  return a.length ? `${MONTHS_FY[a[0]]}–${MONTHS_FY[a[a.length - 1]]}` : '–';
+}
 const hasData = i => getAvailableIdxs().includes(i);
 
 // =====================================================
@@ -2104,7 +2114,7 @@ function buildYearTabs() {
   document.getElementById('selectedYearTag').textContent = `ปี ${selectedYear}`;
   document.getElementById('headerYearPill').innerHTML = `📅 ปีปฏิทิน ${selectedYear}`;
   
-  const totalMonthsStr = selectedYear === 2569 ? 'ม.ค.–พ.ค.' : 'ม.ค.–ธ.ค.';
+  const totalMonthsStr = monthsRangeStr();
   document.getElementById('headerMonthsPill').innerHTML = `<span class="live-dot"></span> ข้อมูล ${totalMonthsStr} ${selectedYear}`;
   document.getElementById('headerFilePill').textContent = `📄 สถิติ ${selectedYear - 2500}.xlsx`;
   
@@ -2142,7 +2152,7 @@ function buildMonthTabs() {
   // Update tag
   const tag = document.getElementById('selectedMonthTag');
   if (selectedMonth === null) {
-    const totalMonthsStr = selectedYear === 2569 ? 'ม.ค.–พ.ค.' : 'ม.ค.–ธ.ค.';
+    const totalMonthsStr = monthsRangeStr();
     tag.textContent = `รวมทุกเดือน (${totalMonthsStr} ${selectedYear})`;
   } else {
     tag.textContent = `${MONTHS_FULL_FY[selectedMonth]} ${selectedYear}`;
@@ -2179,7 +2189,7 @@ function renderMonthPanel() {
     const prod = sumOf('product', idxs);
     const stem = sumOf('stemOut', idxs);
     const outside = sumOf('outsideService', idxs);
-    const totalMonthsStr = selectedYear === 2569 ? 'ม.ค.–พ.ค.' : 'ม.ค.–ธ.ค.';
+    const totalMonthsStr = monthsRangeStr();
     const quartersStr = selectedYear === 2569 ? 'ไตรมาส 1' : 'ทั้งปี';
     const monthsCount = selectedYear === 2569 ? '5 เดือน' : '12 เดือน';
     
@@ -2281,12 +2291,16 @@ function renderKPI() {
   const plasmaOut = sumOf('plasmaOut', idxs);
   const pi = sumOf('pi', idxs);
   const dli = sumOf('dli', idxs);
+  const newSdpArr = currentData().newDonorSdp || [];
+  const newSdpHas = idxs.some(i => newSdpArr[i] !== null && newSdpArr[i] !== undefined);
+  const newSdp = sumOf('newDonorSdp', idxs);
 
   // Compare with same period in previous year
   const pData = prevData();
   const pltPrev = pData ? sum(pData.platelet, idxs) : null;
   const prodPrev = pData ? sum(pData.product, idxs) : null;
   const stemPrev = pData ? sum(pData.stemOut, idxs) : null;
+  const newSdpPrev = (pData && pData.newDonorSdp && idxs.some(i => pData.newDonorSdp[i] != null)) ? sum(pData.newDonorSdp, idxs) : null;
 
   // Average QC Pass Rate across months that have data
   const qcVals = idxs.map(i => currentData().qcPct[i]).filter(v => v !== null && v !== undefined);
@@ -2303,6 +2317,10 @@ function renderKPI() {
     { icon:'🏥', label:'บริการนอกเวลาราชการ (ราย)', val:fmt(outside), sub:`เฉลี่ย ${fmt(Math.round(outside/idxs.length))} ราย/เดือน`, color:'var(--blue)', bg:'var(--blue-lt)' },
     { icon:'⚠️', label:'DONOR REACTION (ครั้ง)', val:fmt(dr), sub:`รวม ${idxs.length} เดือน`, color:'var(--red)', bg:'var(--red-lt)',
       badge: dr > 0 ? `<span class="kpi-badge down">⚠ Monitor</span>` : `<span class="kpi-badge good">✓ ดี</span>` },
+    { icon:'🌱', label:'NEW DONOR SDP (ราย)', val: newSdpHas ? fmt(newSdp) : '–',
+      sub: newSdpHas ? `${plt ? (newSdp/plt*100).toFixed(1) : '0.0'}% ของ Platelet · เฉลี่ย ${(newSdp/idxs.length).toFixed(1)} ราย/เดือน` : 'เริ่มบันทึกปี 2569',
+      color:'var(--cyan)', bg:'var(--cyan-lt)',
+      badge: newSdpHas ? d2badge(delta(newSdp, newSdpPrev), selectedYear - 1) : '' },
   ];
 
   // สรุปประเภทบริการ Apheresis — แสดงเป็นการ์ด KPI
@@ -2561,13 +2579,14 @@ function renderTable() {
       ${row('', '↳ จำนวนถุงรับ', 'sdpReceive', 'tr-sub')}
       ${row(14, 'บริการนอกเวลาราชการ', 'outsideService')}
       ${row(15, 'DONOR REACTION (ครั้ง)', 'donorReaction', 'tr-main', 'red')}
+      ${row(16, 'New Donor SDP (ราย)', 'newDonorSdp')}
     </tbody>
   `;
 
   // Update top bar text dynamically
   document.getElementById('tableTopbarTitle').textContent = `สถิติปีปฏิทิน ${selectedYear} – ห้องรับบริจาคเกล็ดเลือด`;
   document.getElementById('tableTopbarSub').textContent = `อ้างอิงเอกสาร TM+HP-F-014-00 · ข้อมูลจาก สถิติ ${selectedYear - 2500}.xlsx (Tab: Hemapheresis)`;
-  const totalMonthsStr = selectedYear === 2569 ? 'ม.ค.–พ.ค.' : 'ม.ค.–ธ.ค.';
+  const totalMonthsStr = monthsRangeStr();
   document.getElementById('tableTopbarTag').textContent = `ปีปฏิทิน ${selectedYear} (${totalMonthsStr} ${selectedYear})`;
 
   document.getElementById('dataTable').innerHTML = thead + tbody;
@@ -2622,7 +2641,7 @@ function buildCharts() {
   // 1. Platelet Monthly
   destroyChart('plateletMonthly');
   
-  const totalMonthsStr = selectedYear === 2569 ? 'ม.ค.–พ.ค.' : 'ม.ค.–ธ.ค.';
+  const totalMonthsStr = monthsRangeStr();
   const chartPlateletTitle = document.getElementById('chartPlateletTitle');
   if (chartPlateletTitle) {
     chartPlateletTitle.textContent = `จำนวน Platelet รายเดือน – ปีปฏิทิน ${selectedYear} (${totalMonthsStr})`;
@@ -3410,6 +3429,7 @@ function renderCompareTable(sortedYears, idxsFor, singleMonth) {
     { label: 'DLI (ราย)', key: 'dli', goodUp: true },
     { label: 'บริการนอกเวลาราชการ (ราย)', key: 'outsideService', goodUp: null },
     { label: 'Donor Reaction (ครั้ง)', key: 'donorReaction', goodUp: null },
+    { label: 'New Donor SDP (ราย)', key: 'newDonorSdp', goodUp: true },
   ];
 
   const valFor = (row, y) => row.avg ? yearAvg(y, row.avg, idxsFor(y)) : yearSum(y, row.key, idxsFor(y));

@@ -101,6 +101,7 @@
     setf("sdpReceive", C("ที่ได้รับ"));
     setf("outsideService", C("นอกเวลา"));
     setf("donorReaction", C("donorreaction"));
+    setf("newDonorSdp", C("newdonorsdp"));   // แถว 17 "New Donor SDP" (เริ่มปี 2569)
     return out;
   }
 
